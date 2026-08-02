@@ -1,0 +1,71 @@
+@model Project6RapidApiNight.ViewModels.DashboardViewModel
+@{ ViewData["Title"] = "Luxury stays and live travel"; }
+
+<section class="travel-hero">
+    <div class="travel-hero-shade"></div>
+    <div class="container travel-hero-content">
+        <span class="hero-overline">CURATED STAYS · LIVE TRAVEL DATA</span>
+        <h1>Find a stay worth<br/><em>remembering.</em></h1>
+        <p>Discover remarkable hotels across Europe with live prices, trusted guest scores and everything you need for the journey.</p>
+        <form class="hero-search" asp-controller="Hotel" asp-action="Search" method="post">
+            <div class="hero-field destination-field"><i class="bi bi-geo-alt"></i><label>Destination<input name="Destination" value="Paris" placeholder="Where are you going?" /></label></div>
+            <div class="hero-field"><i class="bi bi-calendar3"></i><label>Check-in<input name="CheckInDate" type="date" value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" /></label></div>
+            <div class="hero-field"><i class="bi bi-calendar-check"></i><label>Check-out<input name="CheckOutDate" type="date" value="@DateTime.Today.AddDays(4).ToString("yyyy-MM-dd")" /></label></div>
+            <div class="hero-field"><i class="bi bi-people"></i><label>Guests<input name="GuestCount" type="number" min="1" max="20" value="2" /></label></div>
+            <button type="submit"><i class="bi bi-search"></i><span>Search hotels</span></button>
+        </form>
+        <div class="hero-proof"><span><i class="bi bi-shield-check"></i> Secure search</span><span><i class="bi bi-building-check"></i> 20+ properties</span><span><i class="bi bi-currency-euro"></i> Prices in EUR</span></div>
+    </div>
+</section>
+
+<section class="live-dashboard">
+    <div class="container">
+        <div class="live-heading">
+            <div><span class="section-label">YOUR TRAVEL COMPANION</span><h2>Today at a glance</h2><p>Live information for a smoother journey.</p></div>
+            <a asp-action="Index"><i class="bi bi-arrow-clockwise"></i> Refresh data</a>
+        </div>
+        @foreach (var warning in Model.Warnings) { <partial name="_ErrorMessage" model="warning" /> }
+        <div class="concierge-grid">
+            <article class="concierge-card weather-panel">
+                <div class="panel-top"><span><i class="bi bi-geo-alt-fill"></i> Paris, France</span><b>LIVE</b></div>
+                @if (Model.Weather is not null) {
+                    <div class="weather-value"><strong>@Model.Weather.Temperature.ToString("N1")°</strong><div><h3>@Model.Weather.Description</h3><p>Feels like a perfect day to explore.</p></div></div>
+                    <div class="weather-metrics"><span><i class="bi bi-droplet"></i><b>@Model.Weather.Humidity%</b><small>Humidity</small></span><span><i class="bi bi-wind"></i><b>@Model.Weather.WindSpeed km/h</b><small>Wind</small></span><span><i class="bi bi-sun"></i><b>Paris</b><small>Local weather</small></span></div>
+                } else { <div class="panel-empty">Weather data is temporarily unavailable.</div> }
+            </article>
+
+            <article class="concierge-card rates-panel">
+                <div class="panel-title"><div><i class="bi bi-currency-exchange"></i><span>Exchange rates<small>Turkish lira reference</small></span></div><b>LIVE</b></div>
+                @if (Model.CurrencyRates.Any()) { foreach (var rate in Model.CurrencyRates) { <div class="clean-row"><span>@rate.Pair</span><i class="bi bi-graph-up-arrow"></i><strong>@rate.Value.ToString("N4")</strong></div> } }
+                else { <div class="panel-empty">Exchange rates are unavailable.</div> }
+            </article>
+
+            <article class="concierge-card time-panel"><small>LOCAL TIME</small><strong id="dashboardClock">@DateTime.Now.ToString("HH:mm")</strong><p>@DateTime.Now.ToString("dddd, dd MMMM")</p><div><span>PAR</span><span>LON</span><span>ROM</span></div></article>
+
+            <article class="concierge-card fuel-panel">
+                <div class="panel-title"><div><i class="bi bi-fuel-pump-fill"></i><span>Fuel prices<small>United Kingdom · GBP/L</small></span></div><b>UPDATED</b></div>
+                @if (Model.FuelPrices.Any()) { <div class="fuel-cards">@foreach (var fuel in Model.FuelPrices) { <div><i class="bi bi-droplet-fill"></i><span>@fuel.Type</span><strong>£@fuel.Price.ToString("N2")</strong></div> }</div> }
+                else { <div class="panel-empty">Fuel prices are temporarily unavailable.</div> }
+            </article>
+
+            <article class="concierge-card crypto-panel">
+                <div class="panel-title"><div><i class="bi bi-currency-bitcoin"></i><span>Crypto market<small>Live EUR prices · 24h</small></span></div><b>MARKET</b></div>
+                @if (Model.Cryptocurrencies.Any()) { <div class="crypto-list">@foreach (var coin in Model.Cryptocurrencies) { <div><span><img src="@coin.IconUrl" alt=""/>@coin.Name <small>@coin.Symbol</small></span><strong>€@coin.Price.ToString("N0") <em class="@(coin.Change24Hours >= 0 ? "market-up" : "market-down")">@coin.Change24Hours.ToString("+0.0;-0.0")%</em></strong></div> }</div> }
+                else { <div class="panel-empty">Market data is temporarily unavailable.</div> }
+            </article>
+
+            <article class="concierge-card news-panel">
+                <div class="panel-title"><div><i class="bi bi-newspaper"></i><span>Travel headlines<small>International sources</small></span></div><b>NEW</b></div>
+                @if (Model.News.Any()) { <div class="headline-grid">@foreach (var item in Model.News.Take(4)) { <a href="@item.Url" target="_blank"><div class="headline-image" style="background-image:url('@item.ImageUrl')"></div><small>@item.Source</small><h3>@item.Headline</h3><span>Read story <i class="bi bi-arrow-up-right"></i></span></a> }</div> }
+                else { <div class="panel-empty">Latest headlines are temporarily unavailable.</div> }
+            </article>
+
+            <article class="concierge-card food-panel">
+                @if (Model.FoodOfTheDay is not null) { <img src="@Model.FoodOfTheDay.PhotoUrl" alt="@Model.FoodOfTheDay.Name"/><div><span class="section-label">FOOD OF THE DAY</span><h3>@Model.FoodOfTheDay.Name</h3><p>@Model.FoodOfTheDay.Category · @Model.FoodOfTheDay.Cuisine</p><a href="@Model.FoodOfTheDay.RecipeUrl">View recipe <i class="bi bi-arrow-right"></i></a></div> }
+                else { <div class="food-placeholder"><i class="bi bi-cup-hot"></i><div><span class="section-label">FOOD OF THE DAY</span><h3>Daily inspiration</h3><p>The recipe provider is refreshing its menu. Check back shortly.</p></div></div> }
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="booking-cta"><div class="container"><div><span>READY WHEN YOU ARE</span><h2>Your next remarkable stay is closer than you think.</h2></div><a asp-controller="Hotel" asp-action="Search">Explore hotels <i class="bi bi-arrow-right"></i></a></div></section>
